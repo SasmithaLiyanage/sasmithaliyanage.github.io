@@ -1,0 +1,28 @@
+{
+  "skills": {
+    "cinematic-scroll-storytelling": {
+      "commit": "e822e1e038c94172ed35ecf986c81249795bb7a8",
+      "computedHash": "43323e819aecaa8a4fde5d45a900070a5cdf87982187837ea58fb463cb18f86a",
+      "installMode": "copy",
+      "skillPath": "agent-skills/web-design/cinematic-scroll-storytelling/SKILL.md",
+      "source": "MengTo/Skills",
+      "sourceType": "github"
+    },
+    "figma-3d-transforms": {
+      "commit": "e72fb1f3551281c6e044c1fc6fcdb7e70317ff1e",
+      "computedHash": "11cb11b510ab3ca3ad7ced526259dde90431f4db75e3df4c4a31d306fdf7458b",
+      "installMode": "copy",
+      "skillPath": "skills/figma-3d-transforms/SKILL.md",
+      "source": "figma/mcp-server-guide",
+      "sourceType": "github"
+    },
+    "ui-ux-pro-max": {
+      "commit": "c5bf3c9af7498dd38ffc0cf74b3c244208d42ea6",
+      "computedHash": "c0ef2d65d90faebbd6e7a6b2a3a0345f88c514d0e457f055dcafe3b90755c89c",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
