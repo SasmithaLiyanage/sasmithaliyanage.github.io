@@ -6,10 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "effects": "npm install --prefix effects --legacy-peer-deps --ignore-scripts",
+    "review": "node scripts/review.mjs"
   },
   "dependencies": {
-    "framer-motion": "14.14.0",
+    "lenis": "1.3.28",
+    "motion": "14.14.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

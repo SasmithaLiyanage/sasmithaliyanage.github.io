@@ -1,0 +1,206 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { FiArrowDown, FiArrowUpRight, FiArrowUp, FiCheck, FiCopy, FiMail, FiMapPin, FiMenu, FiPause, FiPlay, FiX } from "react-icons/fi";
+import { FaLinkedin } from "react-icons/fa";
+import { SiGithub } from "react-icons/si";
+import { PiGraduationCap } from "react-icons/pi";
+import { architecture, navigation, profile } from "./data";
+import { ease, Tilt, useWorkspace } from "./Motion";
+import PixelBot from "./PixelBot";
+
+import Commands, { copyEmail } from "./Commands";
+
+export function Header() {
+  const { playing, section, commands, openCommands } = useWorkspace();
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const nav = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    nav.current?.querySelector("a")?.focus({ preventScroll: true });
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }
+    function close(event: Event) {
+      if (event.target instanceof Node && !nav.current?.contains(event.target) && !trigger.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("keydown", escape);
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("focusin", close);
+    return () => {
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("focusin", close);
+    };
+  }, [open]);
+
+  return (
+    <>
+      <header>
+        <div className="wrap flex items-center justify-between">
+          <a href="#top" aria-label={profile.name + " home"}><Image src="/icon.svg" width={52} height={34} alt="" preload /></a>
+          <motion.nav ref={nav} id="navigation" aria-label="Main" className={open ? "open" : ""}
+            initial={false} animate={open && playing ? { y: [-10, 0], opacity: [0, 1] } : { y: 0, opacity: 1 }}
+            transition={{ duration: playing ? .3 : 0, ease }}>
+            {navigation.map(label => {
+              const id = label.toLowerCase();
+              const active = section === id;
+              return <a key={id} href={"#" + id} aria-current={active ? "location" : undefined} onClick={() => setOpen(false)}>
+                {label}{active && <motion.i layoutId={playing ? "nav" : undefined} />}
+              </a>;
+            })}
+            <button className="menu-command" onClick={() => { setOpen(false); openCommands(); }}>Commands</button>
+          </motion.nav>
+          <div className="header-actions">
+            <a className="icon" href={profile.github} aria-label="GitHub"><SiGithub /></a>
+            <a className="solid" href="#contact">Let’s talk <FiArrowUpRight /></a>
+            <button className="menu icon" ref={trigger} aria-label={open ? "Close navigation" : "Open navigation"}
+              aria-expanded={open} aria-controls="navigation" onClick={() => setOpen(!open)}>
+              {open ? <FiX /> : <FiMenu />}
+            </button>
+          </div>
+        </div>
+      </header>
+      {commands && <Commands />}
+    </>
+  );
+}
+
+export function Hero() {
+  const { playing, openCommands } = useWorkspace();
+  const [wave, setWave] = useState(false);
+  useEffect(() => {
+    if (!wave) return;
+    const timer = setTimeout(() => setWave(false), 1600);
+    return () => clearTimeout(timer);
+  }, [wave]);
+  return (
+    <section className="wrap hero" id="home">
+      <div className="identity">
+        <p className="hello"><span aria-hidden="true">&gt;_</span> Hello, I’m</p>
+        <h1 aria-label={profile.name}>
+          {profile.name.split(" ").map((part, i) => <span key={part}><span>{part}{i ? <b>.</b> : " "}</span></span>)}
+        </h1>
+        <p className="role">{profile.role}</p>
+      </div>
+      <div className="portrait" onPointerDown={() => setWave(true)}>
+        <div className="atmosphere" aria-hidden="true" />
+        <div className="parallax">
+          <Tilt>
+            <div className="picture">
+              <Image src="/portrait.jpeg" width={400} height={400} preload
+                alt={profile.name} />
+            </div>
+            <span className="corners" aria-hidden="true"><i /><i /><i /><i /></span>
+            <button className="byte-seat" aria-label="Wave to Byte" onClick={() => setWave(true)}>
+              <PixelBot bot="byte" mood={wave ? "happy" : ""} />
+            </button>
+          </Tilt>
+        </div>
+      </div>
+      <div className="intro">
+        <div className="facts">
+          <span title="BSc (Hons) Computer Science"><PiGraduationCap />{profile.study}</span>
+          <span><FiMapPin />{profile.location}</span>
+        </div>
+        <p>{profile.intro}</p>
+        <div className="actions">
+          <motion.a className="solid" href="#work" whileHover={playing ? { y: -2 } : {}} whileTap={playing ? { scale: .97 } : {}}>View my work <FiArrowUpRight /></motion.a>
+          <motion.a className="outline" href="#contact" whileHover={playing ? { y: -2 } : {}} whileTap={playing ? { scale: .97 } : {}}><FiMail />Get in touch</motion.a>
+          <div className="socials">
+            <a className="icon" aria-label="GitHub profile" href={profile.github}><SiGithub /></a>
+            <a className="icon" aria-label="LinkedIn profile" href={profile.linkedin}><FaLinkedin /></a>
+          </div>
+        </div>
+      </div>
+      <div className="hero-foot">
+        <a href="#about"><FiArrowDown />Scroll to explore</a>
+        <button className="commands" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" onClick={openCommands}>Quick commands <kbd>Ctrl K</kbd></button>
+      </div>
+    </section>
+  );
+}
+
+export function About() {
+  const { playing } = useWorkspace();
+  const [active, select] = useState(0);
+  return (
+    <section id="about" tabIndex={-1} className="wrap chapter about">
+      <div data-reveal="">
+        <h2><small>01</small>About</h2>
+        <p>{profile.bio}</p>
+        <strong>{profile.motto}</strong>
+      </div>
+      <div className="architecture">
+        <div className="diagram">
+          <svg viewBox="0 0 360 230" aria-hidden="true">
+            {architecture.map(([title], i) => <g key={title} transform={`translate(0 ${i * 64})`}>
+              <path d="M114 50H230l15 -15h35" fill="none" stroke={i === active ? "#2563eb" : "#bfcbdf"} strokeDasharray="3 3" />
+            </g>)}
+            {[2, 1, 0].map(i => <g key={i} transform={`translate(24 ${i * 64 + 3})`}>
+              <path d="M0 38l83 38 83-38v12L83 90 0 50Z" fill={i === active ? "#2563eb" : "#dfe7f5"} stroke="#7793bf"/>
+              <path d="M0 38 83 0l83 38-83 38Z" fill={i === active ? "#dceaff" : "#f8faff"} stroke="#7793bf"/>
+              <path d="m41 38 42-19 42 19-42 19Z" fill={i === active ? "#2563eb" : "#cad6eb"} />
+              <path d="M83 76v13M10 50l20 9" stroke="white" strokeWidth="2" />
+            </g>)}
+            <motion.rect x="101" width="12" height="12" rx="2" fill="#ff802e" stroke="white" initial={false}
+              animate={{ y: 35 + active * 64 }} transition={{ duration: playing ? .55 : 0, ease }} />
+          </svg>
+          {architecture.map(([title], i) => <button key={title} style={{ top: (i * 64 + 41) / 2.3 + "%" }}
+            onClick={() => select(i)} onPointerEnter={e => { if (e.pointerType === "mouse") select(i); }}
+            onFocus={() => select(i)} aria-pressed={i === active}>{title}</button>)}
+        </div>
+        <p aria-live="polite">{architecture[active][1]}</p>
+      </div>
+    </section>
+  );
+}
+
+export function Contact() {
+  const { toggle, playing } = useWorkspace();
+  const [message, setMessage] = useState("");
+  const copied = message === "Email copied";
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 4000);
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  return (
+    <footer id="contact" tabIndex={-1}>
+      <div className="atmosphere" aria-hidden="true" />
+      <div className="wrap">
+        <div className="ending">
+          <PixelBot bot="ping" mood={copied ? "happy" : ""} />
+          <h2>{profile.contact}<b>.</b></h2>
+          <div className="email">
+            <a href={"mailto:" + profile.email}>{profile.email}</a>
+            <button className="icon" aria-label="Copy email address" onClick={async () => setMessage(await copyEmail())}>
+              {copied ? <FiCheck /> : <FiCopy />}
+            </button>
+          </div>
+          <div role="status">
+            <AnimatePresence>{message && <motion.span initial={playing ? { y: 5, opacity: 0 } : false}
+              animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: playing ? .2 : 0 }}>{message}</motion.span>}</AnimatePresence>
+          </div>
+        </div>
+        <div className="links">
+          <a href={profile.github}>GitHub <FiArrowUpRight /></a>
+          <a href={profile.linkedin}>LinkedIn <FiArrowUpRight /></a>
+          <a href={profile.holopin}>Holopin <FiArrowUpRight /></a>
+          <button aria-pressed={playing} aria-label="Animations" onClick={toggle}>
+            {playing ? <FiPause /> : <FiPlay />}Motion {playing ? "on" : "off"}
+          </button>
+          <a href="#top">Back to top <FiArrowUp /></a>
+        </div>
+      </div>
+    </footer>
+  );
+}

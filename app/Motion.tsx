@@ -1,64 +1,113 @@
 "use client";
 
-import { useEffect, type PointerEvent, type ReactNode } from "react";
-import {
-  inView, motion, stagger, useAnimate, useReducedMotion, useScroll, useSpring,
-} from "framer-motion";
+import { createContext, useContext, useEffect, useState, type PointerEvent, type ReactNode } from "react";
+import { inView, motion, stagger, useAnimate, useSpring } from "motion/react";
 
-export function ReadingProgress() {
-  const { scrollYProgress } = useScroll();
-  return <motion.div aria-hidden="true" className="reading-progress" style={{ scaleX: scrollYProgress }} />;
-}
+const State = createContext({
+  playing: false, ready: false, toggle: () => {}, openCommands: () => {},
+  commands: false, closeCommands: () => {}, section: "",
+});
+export const useWorkspace = () => useContext(State);
+export const ease = [.22, 1, .36, 1] as const;
 
-export function RevealList({ children, className }: { children: ReactNode; className: string }) {
-  const [scope, animate] = useAnimate<HTMLUListElement>();
-  const reduced = useReducedMotion();
+export function Workspace({ children }: { children: ReactNode }) {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const playing = enabled === true;
+  const [commands, setCommands] = useState(false);
+  const [section, setSection] = useState("");
+  const [scope, animate] = useAnimate<HTMLDivElement>();
 
   useEffect(() => {
-    if (reduced) return;
-    return inView(scope.current, () => {
-      animate("li", { opacity: [0.15, 1], y: [24, 0] }, {
-        duration: 0.65,
-        delay: stagger(0.055),
-        ease: [0.22, 1, 0.36, 1],
-      });
-    });
-  }, [animate, reduced, scope]);
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    function sync() {
+      let allowed = true;
+      try { allowed = localStorage.getItem("workspace-motion") !== "off"; } catch {}
+      setEnabled(!preference.matches && allowed);
+    }
+    function shortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommands(value => !value);
+      }
+    }
+    const sections = Array.from(document.querySelectorAll<HTMLElement>("main > section, footer"));
+    function update() {
+      const current = sections.filter(node => node.getBoundingClientRect().top <= innerHeight * .38);
+      setSection(scrollY + innerHeight >= document.documentElement.scrollHeight - 3 ? "contact" : current.at(-1)?.id ?? "");
+    }
+    sync();
+    update();
+    preference.addEventListener("change", sync);
+    addEventListener("keydown", shortcut);
+    addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
+    return () => {
+      preference.removeEventListener("change", sync);
+      removeEventListener("keydown", shortcut);
+      removeEventListener("scroll", update);
+      removeEventListener("resize", update);
+    };
+  }, []);
 
-  return <ul className={className} ref={scope}>{children}</ul>;
+  useEffect(() => {
+    if (!playing) return;
+    const root = scope.current;
+    let active = true;
+    let dispose: (() => void) | undefined;
+    import("workspace-scroll").catch(() => import("./offline")).then(({ start }) => {
+      if (active) dispose = start();
+    });
+    if (!scrollY) {
+      animate("h1 span span", { y: ["100%", "0%"] }, { duration: .73, ease, delay: stagger(.08) });
+      animate(".picture", { opacity: [.3, 1], scale: [.98, 1] }, { duration: .8, ease });
+    }
+    const reveal = root.querySelectorAll<HTMLElement>("[data-reveal]");
+    const stop = inView(reveal, node => {
+      animate(node, { y: [26, 0], opacity: [.45, 1] }, { duration: .76, ease });
+    });
+    return () => {
+      active = false;
+      dispose?.();
+      stop();
+      scope.animations.forEach(animation => animation.cancel());
+      root.querySelectorAll<HTMLElement>("h1 span span, .picture, [data-reveal]").forEach(element => {
+        element.style.removeProperty("transform");
+        element.style.removeProperty("opacity");
+      });
+    };
+  }, [animate, scope, playing]);
+
+  function toggle() {
+    try { localStorage.setItem("workspace-motion", playing ? "off" : "on"); } catch {}
+    setEnabled(!playing);
+  }
+  const ready = enabled !== null;
+  return (
+    <State.Provider value={{ playing, ready, toggle, commands, section,
+      openCommands: () => setCommands(true), closeCommands: () => setCommands(false) }}>
+      <div id="top" ref={scope} className={ready ? playing ? "ready playing" : "ready" : ""}>
+        {children}
+      </div>
+    </State.Provider>
+  );
 }
 
-const spring = { stiffness: 160, damping: 22 };
-
-export function ProjectPoster({ art }: { art: string }) {
-  const reduced = useReducedMotion();
-  const rotateX = useSpring(0, spring);
-  const rotateY = useSpring(0, spring);
-
-  function tilt(event: PointerEvent<HTMLDivElement>) {
-    if (reduced || event.pointerType !== "mouse") return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    rotateX.set(14 * (0.5 - (event.clientY - bounds.top) / bounds.height));
-    rotateY.set(18 * ((event.clientX - bounds.left) / bounds.width - 0.5));
+export function Tilt({ children }: { children: ReactNode }) {
+  const { playing } = useWorkspace();
+  const x = useSpring(0, { stiffness: 180, damping: 26 });
+  const y = useSpring(0, { stiffness: 180, damping: 26 });
+  function move(event: PointerEvent<HTMLDivElement>) {
+    if (!playing || event.pointerType !== "mouse" || !matchMedia("(pointer: fine)").matches) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const limit = (n: number) => Math.max(-4, Math.min(4, n * 8));
+    x.set(limit(.5 - (event.clientY - rect.top) / rect.height));
+    y.set(limit((event.clientX - rect.left) / rect.width - .5));
   }
-
-  function reset() {
-    rotateX.set(0);
-    rotateY.set(0);
-  }
-
+  const reset = () => { x.set(0); y.set(0); };
   return (
-    <div className="scene" aria-hidden="true" onPointerMove={tilt} onPointerLeave={reset} onPointerCancel={reset}>
-      <motion.div className="poster grid place-items-center" style={{ rotateX, rotateY }}>
-        <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-          <motion.path
-            d={art}
-            initial={false}
-            whileInView={reduced ? undefined : { pathLength: [0, 1] }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 1.35, ease: "easeInOut" }}
-          />
-        </svg>
+    <div className="perspective" onPointerMove={move} onPointerLeave={reset} onPointerCancel={reset}>
+      <motion.div className="layers" style={{ rotateX: playing ? x : 0, rotateY: playing ? y : 0 }}>
+        {children}
       </motion.div>
     </div>
   );
