@@ -24,6 +24,7 @@ export default function Commands() {
   const [message, setMessage] = useState("");
   const commands = [
     ["View projects", "#work"], ["About Sasmitha", "#about"], ["View toolkit", "#toolkit"],
+    ["Development journey", "#journey"],
     ["Open GitHub", profile.github], ["Open LinkedIn", profile.linkedin],
     ["Copy email", "copy"], ["Go to contact", "#contact"],
     [playing ? "Turn animations off" : "Turn animations on", "toggle"],

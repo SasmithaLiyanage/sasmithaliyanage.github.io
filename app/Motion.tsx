@@ -59,7 +59,6 @@ export function Workspace({ children }: { children: ReactNode }) {
     });
     if (!scrollY) {
       animate("h1 span span", { y: ["100%", "0%"] }, { duration: .73, ease, delay: stagger(.08) });
-      animate(".picture", { opacity: [.3, 1], scale: [.98, 1] }, { duration: .8, ease });
     }
     const reveal = root.querySelectorAll<HTMLElement>("[data-reveal]");
     const stop = inView(reveal, node => {
@@ -70,7 +69,7 @@ export function Workspace({ children }: { children: ReactNode }) {
       dispose?.();
       stop();
       scope.animations.forEach(animation => animation.cancel());
-      root.querySelectorAll<HTMLElement>("h1 span span, .picture, [data-reveal]").forEach(element => {
+      root.querySelectorAll<HTMLElement>("h1 span span, [data-reveal]").forEach(element => {
         element.style.removeProperty("transform");
         element.style.removeProperty("opacity");
       });

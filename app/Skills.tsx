@@ -14,7 +14,7 @@ import {
   SiJavascript, SiLaravel, SiMongodb, SiMysql, SiPhp, SiPostman, SiPython,
   SiReact, SiSpring, SiTailwindcss, SiTypescript, SiVercel,
 } from "react-icons/si";
-import { toolkit, learning } from "./data";
+import { toolkit } from "./data";
 
 const icons: Record<typeof toolkit[number][1][number], IconType> = {
   "JavaScript": SiJavascript,
@@ -70,7 +70,7 @@ export default function Skills() {
   const group = toolkit.findIndex(([, names]) => names.some(name => name === active));
   return (
     <section id="toolkit" tabIndex={-1} className="wrap chapter">
-      <h2 data-reveal=""><small>03</small>Toolkit</h2>
+      <h2 data-reveal=""><small>02</small>Technology stack</h2>
       <LayoutGroup id="keys">
         <div className="keyboard">
           {toolkit.map(([title, names], index) => (
@@ -104,9 +104,6 @@ export default function Skills() {
           ))}
         </div>
       </LayoutGroup>
-      <div className="learning"><h3>Currently exploring</h3>
-        {learning.map(item => <span key={item}>{item}</span>)}
-      </div>
     </section>
   );
 }

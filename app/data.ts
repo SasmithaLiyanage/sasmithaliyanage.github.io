@@ -14,7 +14,7 @@ export const profile = {
   site: "https://sasmithaliyanage.github.io",
 };
 
-export const navigation = ["Work", "About", "Toolkit", "Contact"];
+export const navigation = ["About", "Toolkit", "Work", "Journey"];
 
 export const projects = [
   {

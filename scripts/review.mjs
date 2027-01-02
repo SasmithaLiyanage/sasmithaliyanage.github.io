@@ -9,7 +9,7 @@ import { once } from "node:events";
 import { setTimeout as wait } from "node:timers/promises";
 
 const root = resolve("out");
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".jpeg": "image/jpeg" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".jpeg": "image/jpeg", ".jpg": "image/jpeg", ".png": "image/png" };
 const server = createServer(async (request, response) => {
   try {
     const path = new URL(request.url, "http://localhost").pathname;
@@ -70,6 +70,7 @@ try {
   await send("Runtime.enable");
   await send("Page.enable");
   for (const [width, height] of [[360,800],[390,844],[430,932],[768,1024],[1024,768],[1280,800],[1440,900],[1920,1080]]) {
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: width % 3 ? "dark" : "light" }] });
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 800 });
     await send("Page.navigate", { url: origin });
     await wait(250);
@@ -81,6 +82,33 @@ try {
     const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true,
       clip: { x: 0, y: 0, width, height: await evaluate("document.documentElement.scrollHeight"), scale: 1 } });
     await writeFile("review/" + width + ".png", Buffer.from(data, "base64"));
+    if (width === 1280 || width === 390) {
+      await evaluate("scrollTo(0, innerHeight * .44)");
+      await wait(450);
+      assert(await evaluate("parseFloat(document.querySelector('.machine').style.getPropertyValue('--split')) > .7"));
+      const split = await send("Page.captureScreenshot", { format: "png" });
+      await writeFile("review/split-" + width + ".png", Buffer.from(split.data, "base64"));
+      await evaluate("document.querySelector('.actions a').click()");
+      await wait(350);
+      assert.equal(await evaluate("location.hash"), "#work");
+      await evaluate("document.querySelector('.filmstrip button').focus()");
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowLeft" });
+      await wait(100);
+      assert(await evaluate("document.activeElement.matches('.filmstrip button:last-child')"));
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight" });
+      await wait(100);
+      for (let i = 1; i <= 4; i++) {
+        await evaluate("document.querySelector('[aria-label=\"Next project\"]').click()");
+        await wait(100);
+        assert.equal(await evaluate("document.querySelector('article:not([hidden])').id"),
+          ["ceylonadvisor", "pos-system", "gym-management-system", "file-hierarchy"][i % 4]);
+        await evaluate("document.querySelector('article:not([hidden]) .project-links button').click()");
+        await wait(100);
+        assert(await evaluate("!!document.querySelector('article:not([hidden]) .flow')"));
+      }
+      await evaluate("document.querySelector('header a').click()");
+      await wait(200);
+    }
     if (width === 390) {
       await evaluate("document.querySelector('.menu').click()");
       await wait(100);
@@ -98,7 +126,11 @@ try {
   assert(await evaluate("document.activeElement.matches('[role=combobox]')"));
   assert.deepEqual(exceptions, []);
 } finally {
-  browser.kill();
+  if (browser.exitCode === null) {
+    const exited = once(browser, "exit");
+    browser.kill();
+    await exited;
+  }
   server.close();
-  await rm(profile, { force: true, recursive: true });
+  await rm(profile, { force: true, recursive: true, maxRetries: 3 });
 }
