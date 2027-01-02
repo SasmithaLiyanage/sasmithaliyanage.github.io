@@ -8,11 +8,16 @@ const html = readFileSync("out/index.html", "utf8").split("</body>")[0]
 
 test("the static page contains the full portfolio before hydration", () => {
   assert.equal(html.match(/<h1\b/g)?.length, 1);
-  assert.equal(html.match(/<article\b/g)?.length, 4);
-  assert.equal(html.match(/class="keys"/g)?.length, 5);
-  const rows = [...html.matchAll(/<div class="keys"[^>]*>(.*?)<\/div>/gs)];
-  assert.equal(rows.reduce((count, [, row]) => count + (row.match(/<button /g)?.length ?? 0), 0), 26);
-  for (const [, row] of rows) assert.equal(row.match(/tabindex="0"/g)?.length, 1);
+  const articles = html.match(/<article\b.*?<\/article>/gs) ?? [];
+  assert.equal(articles.length, 10);
+  const privateProjects = articles.filter(article => article.includes("Private repository"));
+  assert.equal(privateProjects.length, 6);
+  assert(privateProjects.some(article => article.includes("Maths LMS")));
+  for (const article of privateProjects) assert(!article.includes("github.com"));
+  const groups = [...html.matchAll(/<div class="tech-group"[^>]*>(.*?)<\/div>/gs)];
+  assert.equal(groups.length, 5);
+  const names = groups.flatMap(([, group]) => [...group.matchAll(/<\/svg>([^<]+)<\/span>/g)].map(match => match[1]));
+  assert.equal(new Set(names).size, 26);
   for (const bot of ["byte", "debug", "cache", "ping"]) assert.ok(html.includes("bot " + bot));
   assert.ok(html.includes('src="/portrait.jpeg"'));
   assert.ok(!/night train|carriage\.svg|summit\.png|valley\.svg/i.test(html));

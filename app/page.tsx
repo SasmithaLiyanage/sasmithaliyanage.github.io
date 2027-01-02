@@ -1,7 +1,6 @@
 import { Workspace } from "./Motion";
-import { About, Contact, Header, Hero } from "./Sections";
+import { About, Contact, Header, Hero, Journey } from "./Sections";
 import Projects from "./Artwork";
-import Atmosphere from "./Atmosphere";
 import Skills from "./Skills";
 
 export default function Home() {
@@ -12,11 +11,11 @@ export default function Home() {
       <main id="main">
         <Hero />
         <About />
-        <Projects />
         <Skills />
+        <Projects />
+        <Journey />
       </main>
       <Contact />
-      <Atmosphere />
     </Workspace>
   );
 }

@@ -16,7 +16,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={[geist.className, mono.variable].join(" ")}>
+    <html lang="en" suppressHydrationWarning className={[geist.className, mono.variable].join(" ")}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `
+          try {
+            const theme = localStorage.getItem("portfolio-theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+            if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+          } catch {}
+        ` }} />
+      </head>
       <body className="antialiased">{children}</body>
     </html>
   );

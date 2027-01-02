@@ -31,21 +31,38 @@ export function Workspace({ children }: { children: ReactNode }) {
       }
     }
     const sections = Array.from(document.querySelectorAll<HTMLElement>("main > section, footer"));
+    let positions: number[] = [];
+    let bottom = 0;
+    let current = "";
     function update() {
-      const current = sections.filter(node => node.getBoundingClientRect().top <= innerHeight * .38);
-      setSection(scrollY + innerHeight >= document.documentElement.scrollHeight - 3 ? "contact" : current.at(-1)?.id ?? "");
+      const y = scrollY;
+      const index = positions.findLastIndex(top => top <= y);
+      const next = y >= bottom ? "contact" : sections[index]?.id ?? "";
+      if (next !== current) {
+        current = next;
+        setSection(next);
+      }
     }
+    function measure() {
+      const offset = scrollY - innerHeight * .38;
+      positions = sections.map(node => node.getBoundingClientRect().top + offset);
+      bottom = document.documentElement.scrollHeight - innerHeight - 3;
+      update();
+    }
+    const observer = new ResizeObserver(measure);
+    sections.forEach(section => observer.observe(section));
     sync();
-    update();
+    measure();
     preference.addEventListener("change", sync);
     addEventListener("keydown", shortcut);
     addEventListener("scroll", update, { passive: true });
-    addEventListener("resize", update);
+    addEventListener("resize", measure);
     return () => {
       preference.removeEventListener("change", sync);
       removeEventListener("keydown", shortcut);
       removeEventListener("scroll", update);
-      removeEventListener("resize", update);
+      removeEventListener("resize", measure);
+      observer.disconnect();
     };
   }, []);
 
@@ -54,12 +71,11 @@ export function Workspace({ children }: { children: ReactNode }) {
     const root = scope.current;
     let active = true;
     let dispose: (() => void) | undefined;
-    import("workspace-scroll").catch(() => import("./offline")).then(({ start }) => {
+    import("./scroll").then(({ start }) => {
       if (active) dispose = start();
     });
     if (!scrollY) {
       animate("h1 span span", { y: ["100%", "0%"] }, { duration: .73, ease, delay: stagger(.08) });
-      animate(".picture", { opacity: [.3, 1], scale: [.98, 1] }, { duration: .8, ease });
     }
     const reveal = root.querySelectorAll<HTMLElement>("[data-reveal]");
     const stop = inView(reveal, node => {
@@ -70,7 +86,7 @@ export function Workspace({ children }: { children: ReactNode }) {
       dispose?.();
       stop();
       scope.animations.forEach(animation => animation.cancel());
-      root.querySelectorAll<HTMLElement>("h1 span span, .picture, [data-reveal]").forEach(element => {
+      root.querySelectorAll<HTMLElement>("h1 span span, [data-reveal]").forEach(element => {
         element.style.removeProperty("transform");
         element.style.removeProperty("opacity");
       });
