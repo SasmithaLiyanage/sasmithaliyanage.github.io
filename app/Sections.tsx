@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { FiArrowDown, FiArrowUpRight, FiArrowUp, FiCheck, FiCopy, FiMapPin, FiMenu, FiPause, FiPlay, FiX } from "react-icons/fi";
+import { FiArrowDown, FiArrowUpRight, FiArrowUp, FiCheck, FiCopy, FiMapPin, FiMenu, FiMoon, FiSun, FiPause, FiPlay, FiX } from "react-icons/fi";
 
 import { SiGithub } from "react-icons/si";
 import { PiGraduationCap } from "react-icons/pi";
@@ -13,6 +13,22 @@ import Processor from "./Processor";
 import PixelBot from "./PixelBot";
 
 import Commands, { copyEmail } from "./Commands";
+
+function ThemeSwitch() {
+  function toggleTheme() {
+    const root = document.documentElement;
+    const theme = getComputedStyle(root).colorScheme === "dark" ? "light" : "dark";
+    root.dataset.theme = theme;
+    try { localStorage.setItem("portfolio-theme", theme); } catch {}
+  }
+
+  return (
+    <button className="icon theme-switch" onClick={toggleTheme}>
+      <span className="to-light"><FiSun /><span className="sr-only">Switch to light mode</span></span>
+      <span className="to-dark"><FiMoon /><span className="sr-only">Switch to dark mode</span></span>
+    </button>
+  );
+}
 
 export function Header() {
   const { playing, section, commands, openCommands } = useWorkspace();
@@ -61,6 +77,7 @@ export function Header() {
           </motion.nav>
           <div className="header-actions">
             <a className="icon" href={profile.github} aria-label="GitHub"><SiGithub /></a>
+            <ThemeSwitch />
             <a className="solid" href="#contact">Let’s talk <FiArrowUpRight /></a>
             <button className="menu icon" ref={trigger} aria-label={open ? "Close navigation" : "Open navigation"}
               aria-expanded={open} aria-controls="navigation" onClick={() => setOpen(!open)}>

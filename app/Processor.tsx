@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { useWorkspace } from "./Motion";
 
 const sides = [0, 90, 180, 270];
 
-function Circuits() {
+const Circuits = memo(function Circuits() {
   return (
     <svg className="wiring" viewBox="-560 -560 1120 1120" fill="none">
       <defs>
@@ -36,9 +36,9 @@ function Circuits() {
       ))}
     </svg>
   );
-}
+});
 
-function Socket() {
+const Socket = memo(function Socket() {
   return (
     <svg viewBox="-200 -200 400 400">
       <defs>
@@ -75,7 +75,7 @@ function Socket() {
       ))}
     </svg>
   );
-}
+});
 
 export default function Processor() {
   const stage = useRef<HTMLDivElement>(null);
@@ -87,6 +87,11 @@ export default function Processor() {
     const canvas = node.querySelector("canvas");
     const ctx = canvas?.getContext("2d");
     const mobile = matchMedia("(max-width: 800px)");
+    const assembly = node.querySelector<HTMLElement>(".assembly")!;
+    const lid = node.querySelector<HTMLElement>(".lid")!;
+    const labels = node.querySelector<HTMLElement>(".layer-labels")!;
+    const layers = node.querySelectorAll<HTMLElement>(".socket, .die, .lid");
+    let lastParticles = 0;
     let x = 0, y = 0, targetX = 0, targetY = 0, frame = 0, last = 0;
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
@@ -96,18 +101,21 @@ export default function Processor() {
     };
     const draw = (t: number) => {
       frame = requestAnimationFrame(draw);
-      if (t - last < (mobile.matches ? 33 : 16)) return;
+      // Keep camera movement at display refresh rate, including high-refresh screens.
+      const blend = 1 - Math.exp(-(t - last) / 170);
       last = t;
-      x += (targetX - x) * .08;
-      y += (targetY - y) * .08;
-      const progress = Math.min(1, scrollY / (innerHeight * (mobile.matches ? .52 : .44)));
-      node.style.setProperty("--split", String(progress));
+      x += (targetX - x) * blend;
+      y += (targetY - y) * blend;
+      const progress = Math.max(0, Math.min(1, scrollY / (innerHeight * (mobile.matches ? .52 : .44))));
       const tilt = 54 + progress * 14 + y * 6;
       const turn = -36 + x * 5 + progress * 21;
-      node.style.setProperty("--camera", `rotateX(${tilt}deg) rotateZ(${turn}deg) scale(${1 - progress * .28})`);
-      node.style.setProperty("--lift", (progress * 26 + Math.sin(t / 950) * .45) + "cqw");
-      node.style.setProperty("--light", Math.round(126 + x * 24 + progress * 30) + "deg");
-      if (!ctx || mobile.matches) return;
+      assembly.style.transform = `rotateX(${tilt}deg) rotateZ(${turn}deg) scale(${1 - progress * .28})`;
+      labels.style.setProperty("--split", String(progress));
+      const lift = (progress * 26 + Math.sin(t / 950) * .45) + "cqw";
+      layers.forEach(layer => layer.style.setProperty("--lift", lift));
+      lid.style.setProperty("--light", Math.round(126 + x * 24 + progress * 30) + "deg");
+      if (!ctx || mobile.matches || t - lastParticles < 32) return;
+      lastParticles = t;
       ctx.clearRect(0, 0, 800, 800);
       ctx.font = "13px monospace";
       for (let i = 0; i < 85; i++) {
@@ -133,7 +141,10 @@ export default function Processor() {
       cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", move);
       node.classList.remove("live");
-      node.removeAttribute("style");
+      assembly.style.removeProperty("transform");
+      labels.style.removeProperty("--split");
+      layers.forEach(layer => layer.style.removeProperty("--lift"));
+      lid.style.removeProperty("--light");
     };
   }, [playing]);
 
